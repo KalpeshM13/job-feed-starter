@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresher Job Feed</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f7fb;
+      color: #1f2937;
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .filters {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 14px;
+    }
+
+    .filters input,
+    .filters select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #111827;
+    }
+
+    .filters input:focus,
+    .filters select:focus {
+      outline: 2px solid #2563eb;
+      border-color: #2563eb;
+    }
+
+    .count {
+      font-size: 0.875rem;
+      color: #4b5563;
+      margin-bottom: 10px;
+    }
+
+    .job-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .card-company {
+      font-size: 0.92rem;
+      color: #374151;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 500;
+    }
+
+    .badge.exp {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+
+    .apply-link {
+      text-decoration: none;
+      background: #2563eb;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .apply-link:hover {
+      background: #1d4ed8;
+    }
+
+    .empty {
+      text-align: center;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 28px 16px;
+      color: #6b7280;
+    }
+
+    @media (min-width: 600px) {
+      body {
+        padding: 24px;
+      }
+
+      .filters {
+        flex-direction: row;
+      }
+
+      .filters input {
+        flex: 2;
+      }
+
+      .filters select {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Fresher Job Feed</h1>
+      <p class="subtitle">Entry-level jobs (0-1 years experience), newest first</p>
+    </header>
+
+    <section class="filters" aria-label="Filter jobs">
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Search role (e.g. analyst, developer)"
+        aria-label="Search by role"
+      />
+      <select id="cityFilter" aria-label="Filter by city">
+        <option value="">All Cities</option>
+      </select>
+    </section>
+
+    <p class="count" id="jobCount">Loading jobs...</p>
+
+    <main class="job-list" id="jobList"></main>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let allFresherJobs = [];
+
+    const searchInput = document.getElementById("searchInput");
+    const cityFilter = document.getElementById("cityFilter");
+    const jobList = document.getElementById("jobList");
+    const jobCount = document.getElementById("jobCount");
+
+    function renderJobs() {
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedCity = cityFilter.value;
+
+      const filtered = allFresherJobs.filter((job) => {
+        const matchesCity = !selectedCity || job.city === selectedCity;
+        const matchesRole = !query || job.title.toLowerCase().includes(query);
+        return matchesCity && matchesRole;
+      });
+
+      jobCount.textContent = `Showing ${filtered.length} fresher job${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        jobList.innerHTML = `<div class="empty">No matching fresher jobs found. Try clearing your filters.</div>`;
+        return;
+      }
+
+      jobList.innerHTML = filtered
+        .map(
+          (job) => `
+          <article class="card">
+            <h2 class="card-title">${escapeHtml(job.title)}</h2>
+            <p class="card-company">${escapeHtml(job.company)}</p>
+            <div class="badges">
+              <span class="badge">${escapeHtml(job.city)}</span>
+              <span class="badge exp">${escapeHtml(job.experience)}</span>
+            </div>
+            <div class="card-footer">
+              <span>Posted ${escapeHtml(job.posted_on || "Recently")}</span>
+              <a class="apply-link" href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer">Apply</a>
+            </div>
+          </article>
+        `
+        )
+        .join("");
+    }
+
+    function populateCities(jobs) {
+      const cities = [...new Set(jobs.map((j) => j.city))].sort();
+      for (const city of cities) {
+        const option = document.createElement("option");
+        option.value = city;
+        option.textContent = city;
+        cityFilter.appendChild(option);
+      }
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("/jobs");
+        if (!res.ok) throw new Error("Failed to load /jobs");
+        allFresherJobs = await res.json();
+        populateCities(allFresherJobs);
+        renderJobs();
+      } catch (err) {
+        jobCount.textContent = "Could not load jobs.";
+        jobList.innerHTML = `<div class="empty">Error loading job feed. Please run <code>python app.py</code>.</div>`;
+      }
+    }
+
+    searchInput.addEventListener("input", renderJobs);
+    cityFilter.addEventListener("change", renderJobs);
+    init();
+  </script>
+</body>
+</html>
